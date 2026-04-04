@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback, useRef } from "react"
+import { Suspense, useEffect, useState, useCallback, useRef } from "react"
 import { useSearchParams } from "next/navigation"
 import { apiGet } from "@/lib/api"
 import { useGeolocation } from "@/hooks/use-geolocation"
@@ -16,6 +16,14 @@ import { Search } from "lucide-react"
 const DEFAULT_LIMIT = 12
 
 export default function FeedPage() {
+  return (
+    <Suspense>
+      <FeedContent />
+    </Suspense>
+  )
+}
+
+function FeedContent() {
   const searchParams = useSearchParams()
   const limitParam = searchParams.get("limit")
   const limit = limitParam ? Math.min(Math.max(Number(limitParam), 1), 100) || DEFAULT_LIMIT : DEFAULT_LIMIT
