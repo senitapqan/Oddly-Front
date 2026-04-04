@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Check } from "lucide-react"
 
@@ -22,8 +23,8 @@ const plans = [
     features: [
       "Unlimited active listings",
       "Listing management dashboard",
-      "Analytics on listing views",
-      "Priority placement option",
+      "Unlimited reservations",
+      "Email notifications",
     ],
     cta: "Start Posting",
     highlighted: true,
@@ -76,14 +77,16 @@ export function CTA() {
                   </li>
                 ))}
               </ul>
-              <Button
-                size="lg"
-                variant={plan.highlighted ? "default" : "outline"}
-                className="mt-8 rounded-full text-base"
-              >
-                {plan.cta}
-                <ArrowRight className="ml-1 h-4 w-4" />
-              </Button>
+              <Link href="/register">
+                <Button
+                  size="lg"
+                  variant={plan.highlighted ? "default" : "outline"}
+                  className="mt-8 w-full rounded-full text-base"
+                >
+                  {plan.cta}
+                  <ArrowRight className="ml-1 h-4 w-4" />
+                </Button>
+              </Link>
             </div>
           ))}
         </div>

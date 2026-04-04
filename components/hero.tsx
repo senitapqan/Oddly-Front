@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, UtensilsCrossed, Tractor } from "lucide-react"
 
@@ -43,18 +44,22 @@ export function Hero() {
 
         {/* CTA Buttons */}
         <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
-          <Button size="lg" className="rounded-full px-8 text-base shadow-lg shadow-primary/20">
-            <UtensilsCrossed className="mr-2 h-4 w-4" />
-            I Have Waste to Offer
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="rounded-full px-8 text-base bg-card/60 backdrop-blur-sm"
-          >
-            <Tractor className="mr-2 h-4 w-4" />
-            I Need Feed Resources
-          </Button>
+          <Link href="/register">
+            <Button size="lg" className="rounded-full px-8 text-base shadow-lg shadow-primary/20">
+              <UtensilsCrossed className="mr-2 h-4 w-4" />
+              I Have Waste to Offer
+            </Button>
+          </Link>
+          <Link href="/feed">
+            <Button
+              variant="outline"
+              size="lg"
+              className="rounded-full px-8 text-base bg-card/60 backdrop-blur-sm"
+            >
+              <Tractor className="mr-2 h-4 w-4" />
+              I Need Feed Resources
+            </Button>
+          </Link>
         </div>
 
         {/* Quick value props */}

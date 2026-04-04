@@ -1,10 +1,28 @@
+import Link from "next/link"
 import { Recycle } from "lucide-react"
 
-const footerLinks = {
-  Platform: ["How It Works", "Features", "Pricing", "Register"],
-  Resources: ["For Restaurants", "For Farmers", "FAQ", "Blog"],
-  Company: ["About Us", "Contact", "Press"],
-  Legal: ["Privacy Policy", "Terms of Service"],
+const footerLinks: Record<string, { label: string; href: string }[]> = {
+  Platform: [
+    { label: "How It Works", href: "#" },
+    { label: "Features", href: "#" },
+    { label: "Pricing", href: "#pricing" },
+    { label: "Browse Feed", href: "/feed" },
+  ],
+  Resources: [
+    { label: "For Restaurants", href: "#" },
+    { label: "For Farmers", href: "#" },
+    { label: "FAQ", href: "#" },
+    { label: "Blog", href: "#" },
+  ],
+  Company: [
+    { label: "About Us", href: "#" },
+    { label: "Contact", href: "#" },
+    { label: "Press", href: "#" },
+  ],
+  Account: [
+    { label: "Sign Up", href: "/register" },
+    { label: "Login", href: "/login" },
+  ],
 }
 
 export function Footer() {
@@ -14,14 +32,14 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-5">
           {/* Brand */}
           <div className="md:col-span-1">
-            <a href="#" className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <Recycle className="h-4 w-4" />
               </div>
               <span className="text-lg font-bold tracking-tight text-foreground">
                 Oddly
               </span>
-            </a>
+            </Link>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               A digital marketplace connecting food service businesses with local
               farms for organic waste redistribution.
@@ -34,13 +52,13 @@ export function Footer() {
               <p className="text-sm font-semibold text-foreground">{category}</p>
               <ul className="mt-4 flex flex-col gap-2.5">
                 {links.map((link) => (
-                  <li key={link}>
-                    <a
-                      href="#"
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
                       className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      {link}
-                    </a>
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>

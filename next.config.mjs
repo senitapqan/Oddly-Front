@@ -2,7 +2,12 @@
 const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
-  }
+  },
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'oddly-offers.s3.amazonaws.com' },
+    ],
+  },
 }
 
 export default nextConfig
