@@ -9,6 +9,13 @@
   .text-pretty {
     text-wrap: pretty;
   }
+  /* iOS safe area helpers — use these on fixed bottom elements */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .mb-safe {
+    margin-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 @layer base {

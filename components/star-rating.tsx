@@ -27,7 +27,7 @@ export function StarInput({ value, onChange, size = "md" }: { value: number; onC
   return (
     <div className="flex gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" onClick={() => onChange(n)} className="transition-transform hover:scale-110">
+        <button key={n} type="button" onClick={() => onChange(n)} aria-label={`Rate ${n} out of 5`} className="transition-transform hover:scale-110">
           <Star
             className={cn(
               sizeClass,

@@ -1,6 +1,6 @@
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
-import { ProblemSection } from "@/components/trusted-by"
+import { ProblemSection } from "@/components/problem-section"
 import { HowItWorks } from "@/components/how-it-works"
 import { Features } from "@/components/features"
 import { Impact } from "@/components/impact"

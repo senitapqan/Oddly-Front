@@ -50,7 +50,11 @@ const farmerSteps = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-24 md:py-32">
+    <section
+      id="how-it-works"
+      className="py-24 md:py-32"
+      style={{ background: "linear-gradient(180deg, hsl(140 20% 97%) 0%, hsl(140 18% 94%) 50%, hsl(140 20% 97%) 100%)" }}
+    >
       <div className="mx-auto max-w-6xl px-6">
         {/* Section Header */}
         <div className="mx-auto max-w-2xl text-center">

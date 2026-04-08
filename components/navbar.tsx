@@ -14,22 +14,27 @@ const landingLinks = [
   { label: "Feed", href: "/feed" },
 ]
 
+const authLinks = [
+  { label: "Feed", href: "/feed" },
+  { label: "Dashboard", href: "/dashboard" },
+]
+
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { user, loading, logout } = useAuth()
   const pathname = usePathname()
 
-  const navLinks = user ? [] : landingLinks
+  const navLinks = user ? authLinks : landingLinks
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background/70 backdrop-blur-xl border-b border-border/50">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+    <header className="fixed top-0 left-0 right-0 z-[100] bg-background/80 backdrop-blur-xl border-b border-border/50">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 md:px-6">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-transform group-hover:scale-105">
-            <Recycle className="h-5 w-5" />
+        <Link href="/" className="flex items-center gap-2 group">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-transform group-hover:scale-105">
+            <Recycle className="h-4 w-4" />
           </div>
-          <span className="text-xl font-bold tracking-tight text-foreground">
+          <span className="text-lg font-bold tracking-tight text-foreground">
             Oddly
           </span>
         </Link>
@@ -37,12 +42,12 @@ export function Navbar() {
         {/* Desktop Nav */}
         <div className="hidden items-center gap-1 md:flex">
           {navLinks.map((link) => {
-            const active = pathname === link.href || pathname.startsWith(link.href + "/")
+            const active = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href))
             return (
               <Link
                 key={link.label}
                 href={link.href}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   active
                     ? "text-foreground bg-secondary"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary"
@@ -55,19 +60,27 @@ export function Navbar() {
         </div>
 
         {/* Desktop CTA */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2 md:flex">
           {loading ? null : user ? (
             <>
-              <span className="text-sm text-muted-foreground">
-                {user.name}
-              </span>
+              <Link
+                href="/dashboard/profile"
+                className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-secondary transition-colors group"
+              >
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                  {(user.name ?? user.email ?? "U").charAt(0).toUpperCase()}
+                </div>
+                <span className="text-sm font-medium text-foreground max-w-[100px] truncate group-hover:text-primary transition-colors">
+                  {user.name ?? user.email}
+                </span>
+              </Link>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={logout}
-                className="gap-2 text-muted-foreground"
+                className="gap-1.5 text-muted-foreground"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5" />
                 Logout
               </Button>
             </>
@@ -80,7 +93,7 @@ export function Navbar() {
                 Sign In
               </Link>
               <Link href="/register">
-                <Button size="default" className="rounded-full px-6">
+                <Button size="sm" className="rounded-full px-5">
                   Register Free
                 </Button>
               </Link>
@@ -91,7 +104,7 @@ export function Navbar() {
         {/* Mobile Toggle */}
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-foreground md:hidden hover:bg-secondary transition-colors"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground md:hidden hover:bg-secondary transition-colors"
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -100,16 +113,16 @@ export function Navbar() {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="border-t border-border/50 bg-background/95 backdrop-blur-xl px-6 pb-6 pt-4 md:hidden">
+        <div className="border-t border-border/50 bg-background/95 backdrop-blur-xl px-4 pb-4 pt-3 md:hidden">
           <div className="flex flex-col gap-1">
             {navLinks.map((link) => {
-              const active = pathname === link.href || pathname.startsWith(link.href + "/")
+              const active = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href))
               return (
                 <Link
                   key={link.label}
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                  className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
                     active
                       ? "text-foreground bg-secondary"
                       : "text-muted-foreground hover:text-foreground hover:bg-secondary"
@@ -119,22 +132,35 @@ export function Navbar() {
                 </Link>
               )
             })}
-            <div className="mt-4 flex flex-col gap-3 border-t border-border/50 pt-4">
+            <div className="mt-3 flex flex-col gap-2 border-t border-border/50 pt-3">
               {!loading &&
                 (user ? (
                   <>
-                    <span className="px-4 text-sm text-muted-foreground">
-                      Signed in as {user.name}
-                    </span>
+                    <Link
+                      href="/dashboard/profile"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-secondary transition-colors"
+                    >
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
+                        {(user.name ?? user.email ?? "U").charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {user.name ?? user.email}
+                        </p>
+                        <p className="text-xs text-muted-foreground">View profile</p>
+                      </div>
+                    </Link>
                     <Button
                       variant="ghost"
+                      size="sm"
                       onClick={() => {
                         setMobileOpen(false)
                         logout()
                       }}
-                      className="justify-start"
+                      className="justify-start gap-2 text-muted-foreground"
                     >
-                      <LogOut className="h-4 w-4 mr-2" />
+                      <LogOut className="h-4 w-4" />
                       Logout
                     </Button>
                   </>
@@ -148,7 +174,7 @@ export function Navbar() {
                       Sign In
                     </Link>
                     <Link href="/register" onClick={() => setMobileOpen(false)}>
-                      <Button className="w-full rounded-full">
+                      <Button size="sm" className="w-full rounded-full">
                         Register Free
                       </Button>
                     </Link>

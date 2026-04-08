@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -23,15 +24,20 @@ import {
 } from "@/components/ui/form"
 import { PhotoUpload } from "@/components/photo-upload"
 
-const schema = z.object({
-  description: z.string().min(5, "Description must be at least 5 characters"),
-  location_url: z.string().url("Must be a valid URL").or(z.literal("")),
-  pickup_from: z.string().min(1, "Pickup start is required"),
-  pickup_to: z.string().min(1, "Pickup end is required"),
-}).refine(
-  (data) => !data.pickup_from || !data.pickup_to || new Date(data.pickup_to) > new Date(data.pickup_from),
-  { message: "Pickup end must be after pickup start", path: ["pickup_to"] },
-)
+const schema = z
+  .object({
+    description: z.string().min(5, "Description must be at least 5 characters"),
+    location_url: z.string().url("Must be a valid URL").or(z.literal("")),
+    pickup_from: z.string().min(1, "Pickup start is required"),
+    pickup_to: z.string().min(1, "Pickup end is required"),
+  })
+  .refine(
+    (data) =>
+      !data.pickup_from ||
+      !data.pickup_to ||
+      new Date(data.pickup_to) > new Date(data.pickup_from),
+    { message: "Pickup end must be after pickup start", path: ["pickup_to"] },
+  )
 
 type FormValues = z.infer<typeof schema>
 
@@ -43,6 +49,12 @@ function toLocalDatetime(iso: string) {
   const d = new Date(iso)
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function getMinDatetime() {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`
 }
 
 export function OfferForm({ offer }: OfferFormProps) {
@@ -86,9 +98,12 @@ export function OfferForm({ offer }: OfferFormProps) {
     }
   }
 
+  const minDatetime = getMinDatetime()
+  const descValue = form.watch("description")
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <FormField
           control={form.control}
           name="description"
@@ -97,12 +112,16 @@ export function OfferForm({ offer }: OfferFormProps) {
               <FormLabel>Description</FormLabel>
               <FormControl>
                 <Textarea
-                  className="rounded-xl"
+                  className="rounded-xl resize-none"
                   placeholder="Describe the surplus food (type, quantity, condition...)"
-                  rows={4}
+                  rows={5}
+                  maxLength={500}
                   {...field}
                 />
               </FormControl>
+              <div className="flex justify-end">
+                <span className="text-xs text-muted-foreground">{descValue.length}/500</span>
+              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -113,7 +132,10 @@ export function OfferForm({ offer }: OfferFormProps) {
           name="location_url"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Location URL</FormLabel>
+              <FormLabel>
+                Location URL{" "}
+                <span className="text-muted-foreground font-normal">(optional)</span>
+              </FormLabel>
               <FormControl>
                 <Input
                   className="rounded-xl"
@@ -121,6 +143,7 @@ export function OfferForm({ offer }: OfferFormProps) {
                   {...field}
                 />
               </FormControl>
+              <FormDescription>Google Maps or 2GIS link to the pickup location</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -134,7 +157,12 @@ export function OfferForm({ offer }: OfferFormProps) {
               <FormItem>
                 <FormLabel>Pickup From</FormLabel>
                 <FormControl>
-                  <Input className="rounded-xl" type="datetime-local" {...field} />
+                  <Input
+                    className="rounded-xl"
+                    type="datetime-local"
+                    min={minDatetime}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -147,7 +175,12 @@ export function OfferForm({ offer }: OfferFormProps) {
               <FormItem>
                 <FormLabel>Pickup To</FormLabel>
                 <FormControl>
-                  <Input className="rounded-xl" type="datetime-local" {...field} />
+                  <Input
+                    className="rounded-xl"
+                    type="datetime-local"
+                    min={minDatetime}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -155,14 +188,17 @@ export function OfferForm({ offer }: OfferFormProps) {
           />
         </div>
 
-        <div>
-          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Photos</label>
-          <div className="mt-2">
+        <FormItem>
+          <FormLabel>
+            Photos{" "}
+            <span className="text-muted-foreground font-normal">(optional, max 5)</span>
+          </FormLabel>
+          <div className="mt-1.5">
             <PhotoUpload photos={photos} onChange={setPhotos} />
           </div>
-        </div>
+        </FormItem>
 
-        <div className="flex gap-3">
+        <div className="flex gap-3 pt-1">
           <Button type="submit" className="rounded-xl" disabled={loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {offer ? "Update Offer" : "Create Offer"}
