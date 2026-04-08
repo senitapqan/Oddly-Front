@@ -21,7 +21,7 @@ export function Hero() {
         }}
       />
 
-      <div className="mx-auto flex max-w-4xl flex-col items-center px-6 pb-20 pt-40 text-center md:pb-28 md:pt-48">
+      <div className="mx-auto flex max-w-4xl flex-col items-center px-6 pb-16 pt-28 text-center md:pb-28 md:pt-48">
         {/* Tag line */}
         <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-card/80 backdrop-blur-sm px-5 py-2 text-sm font-medium text-primary shadow-sm">
           <span className="flex h-2 w-2 rounded-full bg-accent" />
@@ -29,7 +29,7 @@ export function Hero() {
         </div>
 
         {/* Headline */}
-        <h1 className="text-balance text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
+        <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
           Your food waste
           <br className="hidden sm:block" />
           <span className="text-primary"> is someone{"'"}s resource</span>
@@ -79,8 +79,8 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Product Preview */}
-      <div className="mx-auto max-w-5xl px-6 pb-24">
+      {/* Product Preview — hidden on very small screens to avoid horizontal overflow */}
+      <div className="mx-auto max-w-5xl px-4 pb-16 hidden sm:block md:px-6 md:pb-24">
         <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xl shadow-primary/5">
           {/* Browser-like header */}
           <div className="flex items-center gap-2 border-b border-border/50 bg-secondary/50 px-4 py-3">

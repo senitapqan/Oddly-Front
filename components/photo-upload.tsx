@@ -78,7 +78,7 @@ export function PhotoUpload({
             <button
               type="button"
               onClick={() => removePhoto(i)}
-              className="absolute top-1 right-1 rounded-full bg-black/50 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
+              className="absolute top-1 right-1 rounded-full bg-black/50 p-1 text-white opacity-80 transition-opacity hover:opacity-100"
             >
               <X className="h-3 w-3" />
             </button>

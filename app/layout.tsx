@@ -23,6 +23,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#3a7d5c',
+  viewportFit: 'cover',       // enables env(safe-area-inset-*) on iOS notch/home indicator
+  initialScale: 1,
+  width: 'device-width',
 }
 
 export default function RootLayout({

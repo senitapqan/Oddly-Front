@@ -32,7 +32,10 @@ const farmerProblems = [
 
 export function ProblemSection() {
   return (
-    <section className="py-20 md:py-28">
+    <section
+      className="py-20 md:py-28"
+      style={{ background: "linear-gradient(180deg, hsl(140 20% 97%) 0%, hsl(140 18% 94%) 50%, hsl(140 20% 97%) 100%)" }}
+    >
       <div className="mx-auto max-w-6xl px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.15em] text-primary">

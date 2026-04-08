@@ -5,12 +5,14 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { toast } from "sonner"
-import { Loader2, Star } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { StarDisplay } from "@/components/star-rating"
 import { apiGet, apiPatch, apiPost, ApiError } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
 import type { User, UserRatingResponse } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
 import {
   Card,
   CardContent,
@@ -21,6 +23,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -41,7 +44,7 @@ import {
 const schema = z.object({
   name: z.string().optional(),
   email: z.string().email("Invalid email address").optional(),
-  phone_number: z.string().min(5, "Phone number is too short").max(20).optional(),
+  phone_number: z.string().min(5, "Phone is too short").max(20).optional(),
   location_url: z.string().url("Must be a valid URL").or(z.literal("")).optional(),
 })
 
@@ -100,45 +103,38 @@ export default function ProfilePage() {
   if (!user) return null
 
   const userInitial = (user.name ?? user.email ?? "U").charAt(0).toUpperCase()
+  const roleLabel = user.role === "RESTAURANT" ? "Restaurant" : "Farmer"
 
   return (
-    <div className="max-w-2xl space-y-6">
-      {/* Gradient header with avatar */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-accent/10 p-8">
-        <div className="flex items-center gap-6">
-          <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-primary text-primary-foreground text-4xl font-bold shadow-lg">
+    <div className="max-w-2xl space-y-5">
+      {/* Header card */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-accent/10 p-5">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground text-2xl font-bold shadow-md">
             {userInitial}
           </div>
-          <div>
-            <h1 className="text-3xl font-bold">{user.name ?? "Profile"}</h1>
-            <p className="text-muted-foreground mt-1 text-sm">{user.role}</p>
-            {ratingData && ratingData.average_rating != null && (
-              <div className="flex items-center gap-2 mt-2">
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
-                      key={n}
-                      className={`h-4 w-4 ${
-                        n <= (ratingData.average_rating ?? 0)
-                          ? "fill-yellow-400 text-yellow-400"
-                          : "text-muted-foreground"
-                      }`}
-                    />
-                  ))}
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold truncate">{user.name ?? "Your Profile"}</h1>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <Badge variant="secondary" className="text-xs">{roleLabel}</Badge>
+              {ratingData && ratingData.average_rating != null && (
+                <div className="flex items-center gap-1.5">
+                  <StarDisplay value={Math.round(ratingData.average_rating)} size="sm" />
+                  <span className="text-xs font-semibold">{ratingData.average_rating.toFixed(1)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    ({ratingData.total_reviews})
+                  </span>
                 </div>
-                <span className="text-sm font-semibold">{ratingData.average_rating.toFixed(1)}</span>
-                <span className="text-xs text-muted-foreground">
-                  ({ratingData.total_reviews} review{ratingData.total_reviews !== 1 ? "s" : ""})
-                </span>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
 
+      {/* Edit form */}
       <Card>
-        <CardHeader>
-          <CardTitle>Personal Information</CardTitle>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base">Personal Information</CardTitle>
           <CardDescription>Update your account details</CardDescription>
         </CardHeader>
         <CardContent>
@@ -166,6 +162,7 @@ export default function ProfilePage() {
                     <FormControl>
                       <Input className="rounded-xl" type="email" {...field} />
                     </FormControl>
+                    <FormDescription>Changing your email will require re-verification.</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -183,30 +180,24 @@ export default function ProfilePage() {
                   </FormItem>
                 )}
               />
-              {user.role === "RESTAURANT" && (
-                <FormField
-                  control={form.control}
-                  name="location_url"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Default Location URL</FormLabel>
-                      <FormControl>
-                        <Input
-                          className="rounded-xl"
-                          placeholder="https://maps.google.com/..."
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span>Role:</span>
-                <span className="font-medium text-foreground">{user.role}</span>
-              </div>
-              <Button type="submit" disabled={saving} className="rounded-xl">
+              <FormField
+                control={form.control}
+                name="location_url"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Location URL</FormLabel>
+                    <FormControl>
+                      <Input
+                        className="rounded-xl"
+                        placeholder="Google Maps or 2GIS link to your location"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" size="sm" disabled={saving} className="rounded-xl">
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Changes
               </Button>
@@ -215,24 +206,24 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      <Card className="border-destructive/50">
-        <CardHeader className="bg-destructive/5 border-b border-destructive/20 rounded-t-lg">
-          <CardTitle className="text-destructive">Danger Zone</CardTitle>
-          <CardDescription>
+      {/* Danger Zone */}
+      <Card className="border-destructive/40">
+        <CardHeader className="bg-destructive/5 border-b border-destructive/20 rounded-t-lg pb-3">
+          <CardTitle className="text-sm text-destructive">Danger Zone</CardTitle>
+          <CardDescription className="text-xs">
             Permanently delete your account and all associated data
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="pt-4">
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive">Delete Account</Button>
+              <Button variant="destructive" size="sm">Delete Account</Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete
-                  your account and remove all your data from our servers.
+                  This action cannot be undone. Your account and data will be permanently deleted.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -242,9 +233,7 @@ export default function ProfilePage() {
                   disabled={deleting}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
-                  {deleting && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
+                  {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Delete Account
                 </AlertDialogAction>
               </AlertDialogFooter>

@@ -2,9 +2,11 @@
 
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { format } from "date-fns"
 import { toast } from "sonner"
 import { Loader2, Clock, MapPin, Phone, ImageIcon, Star, CalendarCheck } from "lucide-react"
+import { StarInput } from "@/components/star-rating"
 import { apiGet, apiPost, ApiError } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
 import type { Reservation, ReservationStatus, PaginatedResponse } from "@/lib/types"
@@ -41,26 +43,18 @@ const TABS: { value: ReservationStatus | "ALL"; label: string }[] = [
 
 function StatusBadge({ status }: { status: ReservationStatus }) {
   const styles: Record<ReservationStatus, string> = {
-    ACTIVE: "bg-primary/15 text-primary border border-primary/30 text-xs font-medium px-2 py-0.5 rounded-md",
-    COMPLETED: "bg-green-500/15 text-green-700 border border-green-500/30 text-xs font-medium px-2 py-0.5 rounded-md",
-    CANCELLED: "bg-destructive/15 text-destructive border border-destructive/30 text-xs font-medium px-2 py-0.5 rounded-md",
+    ACTIVE: "bg-primary/15 text-primary border border-primary/30 text-[11px] font-medium px-2 py-0.5 rounded-md",
+    COMPLETED: "bg-green-500/15 text-green-700 border border-green-500/30 text-[11px] font-medium px-2 py-0.5 rounded-md",
+    CANCELLED: "bg-destructive/15 text-destructive border border-destructive/30 text-[11px] font-medium px-2 py-0.5 rounded-md",
   }
-  return <span className={styles[status]}>{status}</span>
+  const labels: Record<ReservationStatus, string> = {
+    ACTIVE: "Active",
+    COMPLETED: "Completed",
+    CANCELLED: "Cancelled",
+  }
+  return <span className={styles[status]}>{labels[status]}</span>
 }
 
-function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  return (
-    <div className="flex gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" onClick={() => onChange(n)}>
-          <Star
-            className={`h-6 w-6 ${n <= value ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`}
-          />
-        </button>
-      ))}
-    </div>
-  )
-}
 
 const LIMIT = 10
 
@@ -72,7 +66,6 @@ export default function ReservationsPage() {
   const [loading, setLoading] = useState(true)
   const [actionId, setActionId] = useState<string | null>(null)
 
-  // Review dialog state
   const [reviewReservation, setReviewReservation] = useState<Reservation | null>(null)
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState("")
@@ -83,15 +76,10 @@ export default function ReservationsPage() {
   const fetchReservations = useCallback(async () => {
     setLoading(true)
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(LIMIT),
-      })
+      const params = new URLSearchParams({ page: String(page), limit: String(LIMIT) })
       if (status !== "ALL") params.set("status", status)
       const endpoint = isRestaurant ? "/reservations/incoming" : "/reservations/my"
-      const res = await apiGet<PaginatedResponse<Reservation>>(
-        `${endpoint}?${params.toString()}`,
-      )
+      const res = await apiGet<PaginatedResponse<Reservation>>(`${endpoint}?${params.toString()}`)
       setData(res)
     } catch {
       toast.error("Failed to load reservations")
@@ -100,9 +88,7 @@ export default function ReservationsPage() {
     }
   }, [status, page, isRestaurant])
 
-  useEffect(() => {
-    fetchReservations()
-  }, [fetchReservations])
+  useEffect(() => { fetchReservations() }, [fetchReservations])
 
   const pages = data ? Math.ceil(data.total / data.limit) : 0
 
@@ -155,31 +141,28 @@ export default function ReservationsPage() {
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent/30 via-accent/20 to-primary/10 p-8 mb-8">
+      <div className="rounded-2xl bg-gradient-to-br from-accent/30 via-accent/20 to-primary/10 p-5 mb-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-            <CalendarCheck className="h-6 w-6 text-primary" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+            <CalendarCheck className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold">
+            <h1 className="text-xl font-bold md:text-2xl">
               {isRestaurant ? "Incoming Reservations" : "My Reservations"}
             </h1>
-            <p className="text-muted-foreground mt-1">Track and manage your food pickups</p>
+            <p className="text-muted-foreground text-sm mt-0.5">Track and manage your food pickups</p>
           </div>
         </div>
       </div>
 
       <Tabs
         value={status}
-        onValueChange={(v) => {
-          setStatus(v as ReservationStatus | "ALL")
-          setPage(1)
-        }}
-        className="mb-6"
+        onValueChange={(v) => { setStatus(v as ReservationStatus | "ALL"); setPage(1) }}
+        className="mb-5"
       >
         <TabsList className="bg-secondary/50 p-1 rounded-2xl">
           {TABS.map((t) => (
-            <TabsTrigger key={t.value} value={t.value} className="rounded-xl">
+            <TabsTrigger key={t.value} value={t.value} className="rounded-xl text-xs px-3">
               {t.label}
             </TabsTrigger>
           ))}
@@ -187,45 +170,42 @@ export default function ReservationsPage() {
       </Tabs>
 
       {loading ? (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 w-full rounded-lg" />
+            <Skeleton key={i} className="h-32 w-full rounded-lg" />
           ))}
         </div>
       ) : data && data.items.length > 0 ? (
         <>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 gap-4">
             {data.items.map((res) => {
               const photo = res.offer?.photos?.[0]
               return (
-                <Card key={res.id} className="hover:shadow-md transition-all duration-300">
-                  <CardContent className="p-4">
-                    <div className="flex gap-4">
+                <Card key={res.id} className="hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                  <CardContent className="p-3">
+                    <div className="flex gap-3">
                       {/* Offer photo */}
                       <Link href={`/offers/${res.offer_id}`} className="shrink-0">
                         {photo ? (
-                          <img
-                            src={photo}
-                            alt=""
-                            className="h-24 w-24 rounded-lg object-cover"
-                          />
+                          <div className="relative h-20 w-20 rounded-lg overflow-hidden">
+                            <Image src={photo} alt="" fill className="object-cover" sizes="80px" />
+                          </div>
                         ) : (
-                          <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-accent/10">
-                            <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                          <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-accent/10">
+                            <ImageIcon className="h-7 w-7 text-muted-foreground" />
                           </div>
                         )}
                       </Link>
 
                       {/* Info */}
-                      <div className="min-w-0 flex-1 space-y-2">
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <StatusBadge status={res.status} />
                           <span className="text-xs text-muted-foreground">
-                            {format(new Date(res.created_at), "MMM d, yyyy HH:mm")}
+                            {format(new Date(res.created_at), "MMM d, yyyy")}
                           </span>
                         </div>
 
-                        {/* Offer description */}
                         {res.offer && (
                           <Link
                             href={`/offers/${res.offer_id}`}
@@ -235,25 +215,23 @@ export default function ReservationsPage() {
                           </Link>
                         )}
 
-                        {/* Pickup window */}
                         {res.offer?.pickup_from && res.offer?.pickup_to && (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Clock className="h-3.5 w-3.5" />
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Clock className="h-3 w-3" />
                             {format(new Date(res.offer.pickup_from), "MMM d, HH:mm")}
                             {" – "}
-                            {format(new Date(res.offer.pickup_to), "MMM d, HH:mm")}
+                            {format(new Date(res.offer.pickup_to), "HH:mm")}
                           </div>
                         )}
 
-                        {/* Counterparty */}
                         {res.counterparty && (
-                          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                            <span className="font-medium text-foreground">
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="font-medium">
                               {res.counterparty.name ?? (isRestaurant ? "Farmer" : "Restaurant")}
                             </span>
                             <a
                               href={`tel:${res.counterparty.phone_number}`}
-                              className="inline-flex items-center gap-1 text-primary hover:underline"
+                              className="inline-flex items-center gap-0.5 text-primary hover:underline"
                             >
                               <Phone className="h-3 w-3" />
                               {res.counterparty.phone_number}
@@ -261,7 +239,6 @@ export default function ReservationsPage() {
                           </div>
                         )}
 
-                        {/* Location */}
                         {res.offer?.location_url && (
                           <a
                             href={res.offer.location_url}
@@ -276,14 +253,12 @@ export default function ReservationsPage() {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex shrink-0 flex-col gap-2 items-end">
+                      <div className="flex shrink-0 flex-col gap-1.5 items-end">
                         {res.status === "ACTIVE" && isRestaurant && (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button size="sm" disabled={actionId === res.id}>
-                                {actionId === res.id && (
-                                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                                )}
+                              <Button size="sm" className="text-xs h-7 px-2.5" disabled={actionId === res.id}>
+                                {actionId === res.id && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
                                 Complete
                               </Button>
                             </AlertDialogTrigger>
@@ -291,7 +266,7 @@ export default function ReservationsPage() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Confirm Pickup Completion</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  This confirms the farmer picked up the food. Both parties can leave reviews after completion.
+                                  This confirms the farmer picked up the food. Both parties can leave reviews after.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
@@ -309,11 +284,10 @@ export default function ReservationsPage() {
                               <Button
                                 size="sm"
                                 variant="destructive"
+                                className="text-xs h-7 px-2.5"
                                 disabled={actionId === res.id}
                               >
-                                {actionId === res.id && (
-                                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                                )}
+                                {actionId === res.id && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
                                 Cancel
                               </Button>
                             </AlertDialogTrigger>
@@ -321,7 +295,7 @@ export default function ReservationsPage() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Cancel Reservation?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  The offer will become available to other farmers again. This cannot be undone.
+                                  The offer will become available to other farmers again.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
@@ -340,11 +314,8 @@ export default function ReservationsPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => {
-                              setReviewReservation(res)
-                              setRating(5)
-                              setComment("")
-                            }}
+                            className="text-xs h-7 px-2.5"
+                            onClick={() => { setReviewReservation(res); setRating(5); setComment("") }}
                           >
                             <Star className="mr-1 h-3 w-3" />
                             Review
@@ -360,19 +331,15 @@ export default function ReservationsPage() {
               )
             })}
           </div>
-          <PaginationControls
-            page={data.page}
-            pages={pages}
-            onPageChange={setPage}
-          />
+          <PaginationControls page={data.page} pages={pages} onPageChange={setPage} total={data.total} limit={data.limit} />
         </>
       ) : (
-        <div className="py-20 text-center">
-          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-primary/10">
-            <CalendarCheck className="h-10 w-10 text-primary" />
+        <div className="py-16 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
+            <CalendarCheck className="h-8 w-8 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold mb-2">No reservations yet</h3>
-          <p className="text-muted-foreground">
+          <h3 className="text-base font-semibold mb-2">No reservations yet</h3>
+          <p className="text-muted-foreground text-sm">
             {isRestaurant
               ? "Reservations from farmers will appear here."
               : "Browse offers and reserve surplus food to get started!"}
@@ -383,9 +350,7 @@ export default function ReservationsPage() {
       {/* Review Dialog */}
       <Dialog
         open={!!reviewReservation}
-        onOpenChange={(open) => {
-          if (!open) setReviewReservation(null)
-        }}
+        onOpenChange={(open) => { if (!open) setReviewReservation(null) }}
       >
         <DialogContent>
           <DialogHeader>
@@ -394,7 +359,7 @@ export default function ReservationsPage() {
           {reviewReservation && (
             <div className="space-y-4 pt-2">
               <div className="text-sm text-muted-foreground">
-                You are reviewing{" "}
+                Reviewing{" "}
                 <span className="font-medium text-foreground">
                   {reviewReservation.counterparty?.name ?? (isRestaurant ? "Farmer" : "Restaurant")}
                 </span>
@@ -404,17 +369,14 @@ export default function ReservationsPage() {
                   {reviewReservation.offer.description}
                 </p>
               )}
-              <StarRating value={rating} onChange={setRating} />
+              <StarInput value={rating} onChange={setRating} />
               <Textarea
                 placeholder="Write a comment (optional)"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
+                rows={3}
               />
-              <Button
-                onClick={handleSubmitReview}
-                disabled={submittingReview}
-                className="w-full"
-              >
+              <Button onClick={handleSubmitReview} disabled={submittingReview} className="w-full">
                 {submittingReview && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Submit Review
               </Button>

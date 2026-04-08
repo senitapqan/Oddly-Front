@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
+import Image from "next/image"
 import { format } from "date-fns"
 import { toast } from "sonner"
 import {
@@ -14,6 +15,7 @@ import {
   Phone,
   Star,
   User as UserIcon,
+  Link as LinkIcon,
 } from "lucide-react"
 import { apiGet, apiPost, ApiError } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
@@ -35,16 +37,27 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
+const STATUS_LABELS: Record<string, string> = {
+  OPEN: "Available",
+  RESERVED: "Reserved",
+  IN_PROGRESS: "In Progress",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+}
+
 export default function OfferDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const router = useRouter()
   const [offer, setOffer] = useState<Offer | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [ownerRating, setOwnerRating] = useState<UserRatingResponse | null>(null)
 
-  useEffect(() => {
+  const fetchOffer = useCallback(() => {
+    setLoading(true)
+    setError(false)
     apiGet<Offer>(`/offers/${id}`)
       .then((o) => {
         setOffer(o)
@@ -54,9 +67,16 @@ export default function OfferDetailPage() {
             .catch(() => {})
         }
       })
-      .catch(() => toast.error("Failed to load offer"))
+      .catch(() => {
+        setError(true)
+        toast.error("Failed to load offer")
+      })
       .finally(() => setLoading(false))
   }, [id])
+
+  useEffect(() => {
+    fetchOffer()
+  }, [fetchOffer])
 
   async function handleReserve() {
     if (!user) {
@@ -89,40 +109,53 @@ export default function OfferDetailPage() {
   }
 
   const isOwner = user && offer && user.id === offer.owner_id
+  const isFarmer = user?.role === "FARMER"
   const photos = offer?.photos ?? []
 
+  // Smart back link: dashboard users return to browse, public users return to feed
+  const backHref = user ? "/dashboard/browse" : "/feed"
+  const backLabel = user ? "Browse" : "Feed"
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" style={{ background: "linear-gradient(145deg, hsl(140 25% 94%) 0%, hsl(150 20% 96%) 50%, hsl(140 15% 98%) 100%)" }}>
       <Navbar />
-      <main className="mx-auto max-w-3xl px-6 pt-24 pb-12">
+      <main className="mx-auto max-w-3xl px-4 pt-20 pb-10 md:px-6">
         <Link
-          href="/feed"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6"
+          href={backHref}
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-5"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to feed
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to {backLabel}
         </Link>
 
         {loading ? (
-          <div className="space-y-4">
-            <Skeleton className="aspect-video w-full rounded-lg" />
-            <Skeleton className="h-8 w-2/3" />
+          <div className="space-y-3">
+            <Skeleton className="aspect-video w-full rounded-xl" />
+            <Skeleton className="h-7 w-2/3" />
             <Skeleton className="h-4 w-1/2" />
           </div>
+        ) : error ? (
+          <div className="py-16 text-center">
+            <p className="text-sm text-muted-foreground mb-4">Failed to load offer. Please try again.</p>
+            <Button variant="outline" size="sm" onClick={fetchOffer}>Retry</Button>
+          </div>
         ) : !offer ? (
-          <div className="py-20 text-center text-muted-foreground">
+          <div className="py-16 text-center text-muted-foreground text-sm">
             Offer not found.
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {/* Photos */}
             {photos.length > 0 ? (
               <div className="grid gap-2">
-                <div className="aspect-video overflow-hidden rounded-2xl bg-muted">
-                  <img
+                <div className="relative aspect-video overflow-hidden rounded-xl bg-gradient-to-br from-primary/10 to-accent/10">
+                  <Image
                     src={photos[0]}
                     alt={offer.description}
-                    className="h-full w-full object-cover"
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 768px"
+                    priority
                   />
                 </div>
                 {photos.length > 1 && (
@@ -130,12 +163,14 @@ export default function OfferDetailPage() {
                     {photos.slice(1).map((photo, i) => (
                       <div
                         key={i}
-                        className="aspect-square overflow-hidden rounded-2xl bg-muted"
+                        className="relative aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-primary/10 to-accent/10"
                       >
-                        <img
+                        <Image
                           src={photo}
                           alt=""
-                          className="h-full w-full object-cover"
+                          fill
+                          className="object-cover"
+                          sizes="25vw"
                         />
                       </div>
                     ))}
@@ -143,74 +178,75 @@ export default function OfferDetailPage() {
                 )}
               </div>
             ) : (
-              <div className="flex aspect-video items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-                <ImageIcon className="h-16 w-16" />
+              <div className="flex h-40 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-accent/10 text-primary/40">
+                <ImageIcon className="h-8 w-8" />
               </div>
             )}
 
-            {/* Details */}
-            <div className="flex items-start justify-between gap-4">
-              <h1 className="text-2xl font-bold">{offer.description}</h1>
-              <Badge
-                className="px-3 py-1 text-sm rounded-full"
-                variant={
-                  offer.status === "OPEN"
-                    ? "default"
-                    : offer.status === "CANCELLED"
-                      ? "destructive"
-                      : "secondary"
-                }
-              >
-                {offer.status}
-              </Badge>
+            {/* Title + Status */}
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-accent/10 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="text-xl font-bold md:text-2xl">{offer.description}</h1>
+                <Badge
+                  className="shrink-0 px-2.5 py-1 text-xs rounded-full"
+                  variant={
+                    offer.status === "OPEN"
+                      ? "default"
+                      : offer.status === "CANCELLED"
+                        ? "destructive"
+                        : "secondary"
+                  }
+                >
+                  {STATUS_LABELS[offer.status] ?? offer.status}
+                </Badge>
+              </div>
             </div>
 
-            <Card className="rounded-2xl shadow-sm border-border/50">
+            {/* Details card */}
+            <Card className="rounded-xl shadow-sm border-border/50 bg-gradient-to-br from-card via-card to-primary/5">
               <CardContent className="grid gap-3 p-4 sm:grid-cols-2">
                 {offer.pickup_from && offer.pickup_to && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
+                    <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div>
-                      <div className="font-medium">Pickup Window</div>
-                      <div className="text-muted-foreground">
+                      <div className="font-medium text-xs text-muted-foreground mb-0.5">Pickup Window</div>
+                      <div className="text-sm">
                         {format(new Date(offer.pickup_from), "MMM d, yyyy HH:mm")}{" "}
                         &ndash;{" "}
-                        {format(new Date(offer.pickup_to), "MMM d, yyyy HH:mm")}
+                        {format(new Date(offer.pickup_to), "HH:mm")}
                       </div>
                     </div>
                   </div>
                 )}
                 {offer.location_url && (
                   <div className="flex items-center gap-2 text-sm">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <a
-                      href={offer.location_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      View on map
-                    </a>
+                    <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <div>
+                      <div className="font-medium text-xs text-muted-foreground mb-0.5">Location</div>
+                      <a
+                        href={offer.location_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline text-sm"
+                      >
+                        View on map
+                      </a>
+                    </div>
                   </div>
                 )}
                 {offer.owner?.name && (
                   <div className="flex items-center gap-2 text-sm">
-                    <UserIcon className="h-4 w-4 text-muted-foreground" />
+                    <UserIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div>
-                      <div className="font-medium">Restaurant</div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        {offer.owner.name}
+                      <div className="font-medium text-xs text-muted-foreground mb-0.5">Restaurant</div>
+                      <div className="flex items-center gap-2">
+                        <span>{offer.owner.name}</span>
                         {ownerRating && ownerRating.total_reviews > 0 && (
-                          <span className="inline-flex items-center gap-0.5 text-xs">
+                          <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
                             <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
                             {ownerRating.average_rating?.toFixed(1)}
-                            <span className="text-muted-foreground">
-                              ({ownerRating.total_reviews})
-                            </span>
+                            ({ownerRating.total_reviews})
                           </span>
-                        )}
-                        {ownerRating && ownerRating.total_reviews === 0 && (
-                          <span className="text-xs text-muted-foreground">No reviews yet</span>
                         )}
                       </div>
                     </div>
@@ -218,9 +254,9 @@ export default function OfferDetailPage() {
                 )}
                 {offer.owner?.phone_number && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div>
-                      <div className="font-medium">Phone</div>
+                      <div className="font-medium text-xs text-muted-foreground mb-0.5">Contact</div>
                       <a
                         href={`tel:${offer.owner.phone_number}`}
                         className="text-primary hover:underline"
@@ -237,18 +273,30 @@ export default function OfferDetailPage() {
             </Card>
 
             {/* Actions */}
-            <div className="flex gap-3">
+            <div className="rounded-xl border border-border/50 bg-gradient-to-br from-card to-primary/5 p-4">
+            <div className="flex gap-3 flex-wrap items-center">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl gap-1.5"
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(window.location.href)
+                    .then(() => toast.success("Link copied!"))
+                }
+              >
+                <LinkIcon className="h-3.5 w-3.5" />
+                Copy Link
+              </Button>
               {isOwner && offer.status === "OPEN" && (
                 <>
                   <Link href={`/dashboard/offers/${offer.id}/edit`}>
-                    <Button variant="outline" className="rounded-xl">Edit Offer</Button>
+                    <Button variant="outline" size="sm" className="rounded-xl">Edit Offer</Button>
                   </Link>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="destructive" className="rounded-xl" disabled={actionLoading}>
-                        {actionLoading && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
+                      <Button variant="destructive" size="sm" className="rounded-xl" disabled={actionLoading}>
+                        {actionLoading && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
                         Cancel Offer
                       </Button>
                     </AlertDialogTrigger>
@@ -256,7 +304,7 @@ export default function OfferDetailPage() {
                       <AlertDialogHeader>
                         <AlertDialogTitle>Cancel this offer?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          This will remove the offer from the feed. This action cannot be undone.
+                          This will remove the offer from the feed. This cannot be undone.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -272,13 +320,12 @@ export default function OfferDetailPage() {
                   </AlertDialog>
                 </>
               )}
-              {!isOwner && offer.status === "OPEN" && (
+              {/* Only farmers (non-owners) can reserve */}
+              {!isOwner && isFarmer && offer.status === "OPEN" && (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button className="rounded-xl" disabled={actionLoading}>
-                      {actionLoading && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
+                    <Button size="sm" className="rounded-xl" disabled={actionLoading}>
+                      {actionLoading && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
                       Reserve This Offer
                     </Button>
                   </AlertDialogTrigger>
@@ -299,6 +346,13 @@ export default function OfferDetailPage() {
                   </AlertDialogContent>
                 </AlertDialog>
               )}
+              {/* Prompt non-logged-in users to sign in */}
+              {!user && offer.status === "OPEN" && (
+                <Link href="/login">
+                  <Button size="sm" className="rounded-xl">Sign in to Reserve</Button>
+                </Link>
+              )}
+            </div>
             </div>
           </div>
         )}
