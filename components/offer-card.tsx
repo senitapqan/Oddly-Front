@@ -1,7 +1,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { format } from "date-fns"
-import { Clock, ImageIcon, User } from "lucide-react"
+import { Clock, ImageIcon, User, Banknote } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -85,6 +85,14 @@ export function OfferCard({ offer }: { offer: Offer }) {
               <User className="h-3 w-3 shrink-0" />
               <span className="truncate">{offer.owner.name}</span>
             </div>
+          )}
+          {offer.price != null ? (
+            <div className="flex items-center gap-1 text-xs font-medium text-primary">
+              <Banknote className="h-3 w-3 shrink-0" />
+              {Math.round(offer.price * 1.08).toLocaleString()} ₸
+            </div>
+          ) : (
+            <div className="text-xs text-green-600 font-medium">Free</div>
           )}
         </CardContent>
       </Card>

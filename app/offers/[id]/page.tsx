@@ -16,6 +16,7 @@ import {
   Star,
   User as UserIcon,
   Link as LinkIcon,
+  Banknote,
 } from "lucide-react"
 import { apiGet, apiPost, ApiError } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
@@ -263,6 +264,28 @@ export default function OfferDetailPage() {
                       >
                         {offer.owner.phone_number}
                       </a>
+                    </div>
+                  </div>
+                )}
+                {offer.price != null ? (
+                  <div className="flex items-center gap-2 text-sm">
+                    <Banknote className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <div>
+                      <div className="font-medium text-xs text-muted-foreground mb-0.5">Price</div>
+                      <div className="font-semibold text-primary">
+                        {Math.round(offer.price * 1.08).toLocaleString()} ₸
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                          (incl. 8% service fee)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-sm">
+                    <Banknote className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <div>
+                      <div className="font-medium text-xs text-muted-foreground mb-0.5">Price</div>
+                      <div className="text-sm font-medium text-green-600">Free</div>
                     </div>
                   </div>
                 )}

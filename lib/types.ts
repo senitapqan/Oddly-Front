@@ -30,6 +30,7 @@ export interface Offer {
   pickup_to: string | null
   status: OfferStatus
   photos: string[] | null
+  price: number | null
   owner_id: string
   owner?: OwnerInfo | null
   created_at: string
@@ -44,6 +45,7 @@ export interface ReservationOfferInfo {
   location_url: string
   photos: string[] | null
   status: OfferStatus
+  price: number | null
 }
 
 export interface CounterpartyInfo {
@@ -57,6 +59,7 @@ export interface Reservation {
   offer_id: string
   farmer_id: string
   status: ReservationStatus
+  payment_status: "UNPAID" | "PAID"
   created_at: string
   updated_at: string
   offer?: ReservationOfferInfo | null
