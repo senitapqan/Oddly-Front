@@ -65,6 +65,7 @@ export default function ReservationsPage() {
   const [data, setData] = useState<PaginatedResponse<Reservation> | null>(null)
   const [loading, setLoading] = useState(true)
   const [actionId, setActionId] = useState<string | null>(null)
+  const [payingId, setPayingId] = useState<string | null>(null)
 
   const [reviewReservation, setReviewReservation] = useState<Reservation | null>(null)
   const [rating, setRating] = useState(5)
@@ -115,6 +116,17 @@ export default function ReservationsPage() {
       toast.error(err instanceof ApiError ? err.detail : "Failed to cancel")
     } finally {
       setActionId(null)
+    }
+  }
+
+  async function handlePay(id: string) {
+    setPayingId(id)
+    try {
+      const res = await apiPost<{ checkout_url: string }>(`/reservations/${id}/checkout`)
+      window.location.href = res.checkout_url
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.detail : "Failed to start payment")
+      setPayingId(null)
     }
   }
 
@@ -309,6 +321,20 @@ export default function ReservationsPage() {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
+                        )}
+                        {res.status === "ACTIVE" && !isRestaurant && res.payment_status === "UNPAID" && res.offer?.price != null && (
+                          <Button
+                            size="sm"
+                            className="text-xs h-7 px-2.5 bg-primary"
+                            disabled={payingId === res.id}
+                            onClick={() => handlePay(res.id)}
+                          >
+                            {payingId === res.id && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                            Pay {Math.round(res.offer.price * 1.08).toLocaleString()} ₸
+                          </Button>
+                        )}
+                        {res.status === "ACTIVE" && !isRestaurant && res.payment_status === "PAID" && (
+                          <span className="text-xs font-medium text-green-600">Paid</span>
                         )}
                         {res.status === "COMPLETED" && !res.has_reviewed && (
                           <Button

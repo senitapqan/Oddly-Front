@@ -30,6 +30,7 @@ const schema = z
     location_url: z.string().url("Must be a valid URL").or(z.literal("")),
     pickup_from: z.string().min(1, "Pickup start is required"),
     pickup_to: z.string().min(1, "Pickup end is required"),
+    price: z.coerce.number().min(0, "Price cannot be negative").optional().or(z.literal("")),
   })
   .refine(
     (data) =>
@@ -70,6 +71,7 @@ export function OfferForm({ offer }: OfferFormProps) {
       location_url: offer?.location_url ?? user?.location_url ?? "",
       pickup_from: offer?.pickup_from ? toLocalDatetime(offer.pickup_from) : "",
       pickup_to: offer?.pickup_to ? toLocalDatetime(offer.pickup_to) : "",
+      price: offer?.price ?? "",
     },
   })
 
@@ -81,6 +83,7 @@ export function OfferForm({ offer }: OfferFormProps) {
         pickup_from: new Date(values.pickup_from).toISOString(),
         pickup_to: new Date(values.pickup_to).toISOString(),
         photos,
+        price: values.price === "" || values.price === undefined ? null : Number(values.price),
       }
 
       if (offer) {
@@ -122,6 +125,33 @@ export function OfferForm({ offer }: OfferFormProps) {
               <div className="flex justify-end">
                 <span className="text-xs text-muted-foreground">{descValue.length}/500</span>
               </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="price"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                Price (₸){" "}
+                <span className="text-muted-foreground font-normal">(optional — leave empty for free)</span>
+              </FormLabel>
+              <FormControl>
+                <Input
+                  className="rounded-xl"
+                  type="number"
+                  min={0}
+                  step={100}
+                  placeholder="e.g. 2000"
+                  {...field}
+                />
+              </FormControl>
+              <FormDescription>
+                Farmers will be charged this amount + 8% service fee
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
